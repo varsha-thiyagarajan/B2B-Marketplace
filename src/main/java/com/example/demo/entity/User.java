@@ -35,7 +35,10 @@ public class User {
     @Column(nullable = false)
     private Role role;
 
-
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    @Builder.Default
+    private VerificationStatus verificationStatus = VerificationStatus.NOT_REQUIRED;
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -48,12 +51,32 @@ public class User {
         createdAt = now;
         updatedAt = now;
     }
+    @Column
+    private String phone;
+
+    @Column
+    private String companyName;
+
+    @Column
+    private String companyAddress;
+
+    @Column
+    private String businessCategory;
+
+    @Column
+    private String companyDescription;
 
     @PreUpdate
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();
     }
+    public VerificationStatus getVerificationStatus() {
+        return verificationStatus;
+    }
 
+    public void setVerificationStatus(VerificationStatus verificationStatus) {
+        this.verificationStatus = verificationStatus;
+    }
 
     public Long getId() {
         return id;
@@ -109,5 +132,43 @@ public class User {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+    public String getPhone() {
+        return phone;
+    }
+
+    public String getCompanyName() {
+        return companyName;
+    }
+
+    public String getCompanyAddress() {
+        return companyAddress;
+    }
+
+    public String getBusinessCategory() {
+        return businessCategory;
+    }
+
+    public String getCompanyDescription() {
+        return companyDescription;
+    }
+    public void setPhone(String phone) {
+        this.phone = phone;
+    }
+
+    public void setCompanyName(String companyName) {
+        this.companyName = companyName;
+    }
+
+    public void setCompanyAddress(String companyAddress) {
+        this.companyAddress = companyAddress;
+    }
+
+    public void setBusinessCategory(String businessCategory) {
+        this.businessCategory = businessCategory;
+    }
+
+    public void setCompanyDescription(String companyDescription) {
+        this.companyDescription = companyDescription;
     }
 }

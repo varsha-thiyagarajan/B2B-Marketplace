@@ -9,6 +9,7 @@ import com.example.demo.repository.UserRepository;
 import com.example.demo.request.RegisterRequest;
 import com.example.demo.response.UserResponse;
 import org.springframework.stereotype.Service;
+import com.example.demo.entity.VerificationStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 @Service
 public class UserService {
@@ -23,20 +24,34 @@ public class UserService {
         this.jwtService = jwtService;
     }
 
-    public UserResponse registerUser(RegisterRequest request)
-    {
-        if(userRepository.findByEmail(request.getEmail()).isPresent())
-        {
+    public UserResponse registerUser(RegisterRequest request) {
+
+        if (userRepository.findByEmail(request.getEmail()).isPresent()) {
             throw new DuplicateEmailException("Email already exists");
         }
 
-        User user=new User();
+        // Prevent public ADMIN registration
+        if (request.getRole() == Role.ADMIN) {
+            throw new RuntimeException("Admin registration is not allowed");
+        }
+
+        User user = new User();
+
         user.setName(request.getName());
         user.setEmail(request.getEmail());
         user.setPassword(passwordEncoder.encode(request.getPassword()));
-        user.setRole(Role.BUYER);
+
+        user.setRole(request.getRole());
+
+        // Assign verification status based on role
+        if (request.getRole() == Role.SELLER) {
+            user.setVerificationStatus(VerificationStatus.PENDING);
+        } else {
+            user.setVerificationStatus(VerificationStatus.NOT_REQUIRED);
+        }
 
         User savedUser = userRepository.save(user);
+
         return UserResponse.builder()
                 .id(savedUser.getId())
                 .name(savedUser.getName())

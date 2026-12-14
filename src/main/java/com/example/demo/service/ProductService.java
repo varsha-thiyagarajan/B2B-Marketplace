@@ -1,36 +1,57 @@
 package com.example.demo.service;
 
 import com.example.demo.entity.Product;
+import com.example.demo.entity.User;
 import com.example.demo.repository.ProductRepository;
+import com.example.demo.repository.UserRepository;
 import com.example.demo.response.ProductResponse;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
-
+import com.example.demo.exception.UnauthorizedProductAccessException;
 import java.io.IOException;
 import java.util.List;
-
+import com.example.demo.entity.Role;
+import com.example.demo.entity.VerificationStatus;
 @Service
 public class ProductService {
-
+    private final UserRepository userRepository;
     private final ProductRepository productRepository;
     private final S3Service s3Service;
 
     public ProductService(
             ProductRepository productRepository,
-            S3Service s3Service) {
+            S3Service s3Service,UserRepository userRepository) {
 
         this.productRepository = productRepository;
         this.s3Service = s3Service;
+        this.userRepository = userRepository;
     }
 
-    public ProductResponse createProduct(Product product) {
+    public ProductResponse createProduct(
+            Product product,
+            String email) {
+
+        User seller =
+                userRepository.findByEmail(email)
+                        .orElseThrow(() ->
+                                new RuntimeException(
+                                        "Authenticated user not found"
+                                ));
+        if (seller.getRole() == Role.SELLER &&
+                seller.getVerificationStatus() != VerificationStatus.APPROVED) {
+
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Your company has not been approved to sell products"
+            );
+        }
+
+        product.setSeller(seller);
 
         Product savedProduct =
                 productRepository.save(product);
 
         return toResponse(savedProduct);
     }
-
     public List<ProductResponse> getAllProducts() {
 
         return productRepository.findAll()
@@ -53,7 +74,8 @@ public class ProductService {
 
     public ProductResponse updateProduct(
             Long id,
-            Product updatedProduct) {
+            Product updatedProduct,
+            String email) {
 
         Product existingProduct =
                 productRepository.findById(id)
@@ -61,6 +83,17 @@ public class ProductService {
                                 new RuntimeException(
                                         "Product not found"
                                 ));
+        User seller=userRepository.findByEmail(email)
+                        .orElseThrow(()->
+                                new RuntimeException("Authenticated user not found"));
+        if(!existingProduct.getSeller().getId().equals(seller.getId()))
+        {
+
+            throw new UnauthorizedProductAccessException(
+                    "You are not allowed to update this product"
+            );
+
+        }
 
         existingProduct.setName(
                 updatedProduct.getName()
@@ -96,15 +129,33 @@ public class ProductService {
         return toResponse(savedProduct);
     }
 
-    public void deleteProduct(Long id) {
+    public void deleteProduct(
+            Long id,
+            String email) {
 
-        if (!productRepository.existsById(id)) {
-            throw new RuntimeException(
-                    "Product not found"
+        Product existingProduct =
+                productRepository.findById(id)
+                        .orElseThrow(() ->
+                                new RuntimeException(
+                                        "Product not found"
+                                ));
+
+        User seller =
+                userRepository.findByEmail(email)
+                        .orElseThrow(() ->
+                                new RuntimeException(
+                                        "Authenticated user not found"
+                                ));
+
+        if (!existingProduct.getSeller().getId()
+                .equals(seller.getId())) {
+
+            throw new UnauthorizedProductAccessException(
+                    "You are not allowed to delete this product"
             );
         }
 
-        productRepository.deleteById(id);
+        productRepository.delete(existingProduct);
     }
 
     public ProductResponse uploadProductImage(

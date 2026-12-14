@@ -29,6 +29,6 @@
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
     "**/*.mts"
-, "app/products/new/page.jsx", "app/products/page.jsx"  ],
+, "app/products/new/page.jsx", "app/products/page.jsx", "app/register/page.jsx"  ],
   "exclude": ["node_modules"]
 }

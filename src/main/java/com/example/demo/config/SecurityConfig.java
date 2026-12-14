@@ -10,7 +10,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
-
+import org.springframework.http.HttpMethod;
 import java.util.List;
 
 @Configuration
@@ -34,12 +34,27 @@ public class SecurityConfig {
                 ))
 
                 .authorizeHttpRequests(auth -> auth
+
+                        // Public authentication endpoints
                         .requestMatchers(
                                 "/api/v1/users/register",
                                 "/api/v1/users/login"
                         ).permitAll()
+
+                        // Admin-only endpoints
+                        .requestMatchers("/api/v1/admin/**")
+                        .hasRole("ADMIN")
+
+                        // Product creation requires seller/admin role
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/v1/products"
+                        ).hasAnyRole("SELLER", "ADMIN")
+
+                        // All other endpoints require authentication
                         .anyRequest().authenticated()
                 )
+
 
                 .addFilterBefore(
                         jwtAuthenticationFilter,

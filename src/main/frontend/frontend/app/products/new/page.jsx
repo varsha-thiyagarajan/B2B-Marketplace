@@ -1,11 +1,74 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 
 export default function AddProductPage() {
   const router = useRouter();
 
+  const [verificationStatus, setVerificationStatus] = useState(null);
+  const [checkingVerification, setCheckingVerification] = useState(true);
+  const [verificationError, setVerificationError] = useState("");
+
+  // Check seller role and the latest company verification status.
+  useEffect(() => {
+  const checkSellerAccess = async () => {
+    try {
+      const token = localStorage.getItem("token");
+      const storedUser = localStorage.getItem("user");
+
+      if (!token || !storedUser) {
+        router.push("/login");
+        return;
+      }
+
+      const user = JSON.parse(storedUser);
+
+      if (user.role !== "SELLER") {
+        router.push("/products");
+        return;
+      }
+
+      const response = await fetch(
+        "http://localhost:8080/api/v1/profile",
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      if (response.status === 401) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        router.push("/login");
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error("Unable to check company verification.");
+      }
+
+      const profile = await response.json();
+
+      setVerificationStatus(
+        profile.verificationStatus || "UNKNOWN"
+      );
+
+    } catch (error) {
+      console.error("Verification check failed:", error);
+      setVerificationError(
+        "Unable to verify your company status. Please try again."
+      );
+    } finally {
+      setCheckingVerification(false);
+    }
+  };
+
+  checkSellerAccess();
+}, [router]);
   // Product form state
   const [productName, setProductName] = useState("");
   const [description, setDescription] = useState("");
@@ -102,7 +165,38 @@ export default function AddProductPage() {
 
       const user = JSON.parse(storedUser);
 
+      if (user.role !== "SELLER") {
+        alert("Only sellers can publish products.");
+        router.push("/products");
+        return;
+      }
 
+      // Recheck status immediately before creating the product.
+      const profileResponse = await fetch(
+        "http://localhost:8080/api/v1/profile",
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+        }
+      );
+
+      if (!profileResponse.ok) {
+        alert("Unable to verify your company status. Please try again.");
+        return;
+      }
+
+      const profile = await profileResponse.json();
+      const latestStatus = profile.verificationStatus || "UNKNOWN";
+
+      setVerificationStatus(latestStatus);
+
+      if (latestStatus !== "APPROVED") {
+        alert("Your company must be approved before you can publish products.");
+        return;
+      }
       // Product data sent to Spring Boot
       const productData = {
 
@@ -119,9 +213,7 @@ export default function AddProductPage() {
 
         category: category,
 
-        seller: {
-          id: user.id,
-        },
+    
       };
 
 
@@ -230,7 +322,7 @@ export default function AddProductPage() {
 alert(
   "Product and image created successfully!"
 );
-
+router.push("/");
 
     } catch (error) {
 
@@ -250,6 +342,82 @@ alert(
     }
   };
 
+
+  // Do not render the product form until verification has been checked.
+  if (checkingVerification) {
+    return (
+      <main className="min-h-screen flex items-center justify-center bg-slate-50">
+        <div className="text-center">
+          <div className="mx-auto h-12 w-12 animate-spin rounded-full border-4 border-blue-200 border-t-blue-600" />
+          <p className="mt-4 font-semibold text-slate-700">
+            Checking company verification...
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  if (verificationError || verificationStatus !== "APPROVED") {
+    const isPending = verificationStatus === "PENDING";
+    const isRejected = verificationStatus === "REJECTED";
+
+    return (
+      <main className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+        <div className="w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+          <div className="text-5xl">
+            {verificationError ? "🔒" : isPending ? "⏳" : isRejected ? "⚠️" : "🔒"}
+          </div>
+
+          <h1 className="mt-5 text-2xl font-bold text-slate-900">
+            {verificationError
+              ? "Verification check failed"
+              : isPending
+              ? "Company verification pending"
+              : isRejected
+              ? "Company verification rejected"
+              : "Company verification required"}
+          </h1>
+
+          <p className="mt-3 text-sm leading-6 text-slate-600">
+            {verificationError ||
+              (isPending
+                ? "Your company details are being reviewed by our administrator. You can publish products once your company is approved."
+                : isRejected
+                ? "Your company verification was rejected. Please contact the administrator for assistance."
+                : "Your company must be approved before you can publish products.")}
+          </p>
+
+          <div className="mt-7 flex flex-wrap justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => router.push("/products")}
+              className="rounded-xl border border-slate-300 px-5 py-3 font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              Back to Products
+            </button>
+
+            <button
+              type="button"
+              onClick={() => router.push("/profile")}
+              className="rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white hover:bg-blue-700"
+            >
+              View Company Profile
+            </button>
+
+            {verificationError && (
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="rounded-xl border border-blue-200 px-5 py-3 font-semibold text-blue-700 hover:bg-blue-50"
+              >
+                Try Again
+              </button>
+            )}
+          </div>
+        </div>
+      </main>
+    );
+  }
 
   return (
     <main className="min-h-screen bg-slate-50">

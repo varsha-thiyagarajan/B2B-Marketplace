@@ -6,10 +6,10 @@ import com.example.demo.service.ProductService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-
+import org.springframework.security.core.Authentication;
 import java.io.IOException;
 import java.util.List;
-
+import org.springframework.security.core.Authentication;
 @RestController
 @RequestMapping("/api/v1/products")
 public class ProductController {
@@ -22,10 +22,12 @@ public class ProductController {
 
     @PostMapping
     public ResponseEntity<ProductResponse> createProduct(
-            @RequestBody Product product) {
+            @RequestBody Product product,
+            Authentication authentication) {
 
         ProductResponse savedProduct =
-                productService.createProduct(product);
+                productService.createProduct(product,
+                        authentication.getName());
 
         return ResponseEntity.ok(savedProduct);
     }
@@ -62,22 +64,31 @@ public class ProductController {
     @PutMapping("/{id}")
     public ResponseEntity<ProductResponse> updateProduct(
             @PathVariable Long id,
-            @RequestBody Product product) {
-
+            @RequestBody Product product,
+    Authentication authentication) {
+        System.out.println(
+                "AUTHENTICATION NAME = " + authentication.getName()
+        );
         ProductResponse updatedProduct =
-                productService.updateProduct(id, product);
-
+                productService.updateProduct(id, product, authentication.getName());
+        System.out.println(
+                "AUTHENTICATION NAME = " + authentication.getName()
+        );
         return ResponseEntity.ok(updatedProduct);
     }
-
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteProduct(
-            @PathVariable Long id) {
+            @PathVariable Long id,
+            Authentication authentication) {
 
-        productService.deleteProduct(id);
+        productService.deleteProduct(
+                id,
+                authentication.getName()
+        );
 
         return ResponseEntity.noContent().build();
     }
+
 
     @PostMapping("/{id}/image")
     public ResponseEntity<ProductResponse> uploadProductImage(
