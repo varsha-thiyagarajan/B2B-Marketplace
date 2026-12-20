@@ -194,13 +194,43 @@ export default function CheckoutPage() {
     setSubmitting(true);
 
     try {
-      // Order API will be connected here later.
-      alert(
-        "Your delivery details are valid! Next, we need to connect the Spring Boot Order API to place your order."
+    const token = localStorage.getItem("token");
+
+    const response = await fetch(
+      "http://localhost:8080/api/v1/orders",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          paymentMethod: "COD",
+        }),
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.message || data.error || "Failed to place order"
       );
-    } finally {
-      setSubmitting(false);
     }
+
+    alert(`Order placed successfully! Order ID: ${data.orderNumber}`);
+
+    // Redirect to order confirmation or order history
+    // Example:
+    // router.push("/buyer/orders");
+    router.push("/Orders");
+
+  } catch (error) {
+    console.error("Order placement error:", error);
+    alert(error.message || "Something went wrong while placing your order.");
+  } finally {
+    setSubmitting(false);
+  }
   };
 
   // LOADING

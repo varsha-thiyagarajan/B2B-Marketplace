@@ -271,18 +271,25 @@ useEffect(() => {
 >
   View Profile
 </button>
-
-
-            <button onClick={handleLogout}
-             className="px-5 py-3 rounded-xl border border-slate-300 text-slate-800 text-base font-semibold hover:border-blue-500 hover:text-blue-600 transition">
-    Logout
-</button>
 <button
                 onClick={() => router.push("/cart")}
                 className="rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white hover:bg-blue-700"
               >
                  Cart 
               </button>
+  <button
+                onClick={() => router.push("/Orders")}
+                className="rounded-lg bg-blue-600 px-5 py-3 font-semibold text-white hover:bg-blue-700"
+              >
+                 Track Orders
+              </button>
+
+
+            <button onClick={handleLogout}
+             className="px-5 py-3 rounded-xl border border-slate-300 text-slate-800 text-base font-semibold hover:border-blue-500 hover:text-blue-600 transition">
+    Logout
+</button>
+
           </>
           
         )}
