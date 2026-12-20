@@ -1,7 +1,13 @@
+
 "use client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+
+const API_BASE_URL =
+    process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+
+const REGISTER_API = `${API_BASE_URL}/api/v1/users/register`;
 
 export default function RegisterPage() {
     const router = useRouter();
@@ -21,21 +27,18 @@ export default function RegisterPage() {
         setLoading(true);
 
         try {
-            const response = await fetch(
-                "http://localhost:8080/api/v1/users/register",
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                    },
-                    body: JSON.stringify({
-                        name,
-                        email,
-                        password,
-                        role,
-                    }),
-                }
-            );
+            const response = await fetch(REGISTER_API, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    name,
+                    email,
+                    password,
+                    role,
+                }),
+            });
 
             const data = await response.json().catch(() => null);
 
@@ -43,7 +46,10 @@ export default function RegisterPage() {
                 const message =
                     typeof data === "string"
                         ? data
-                        : data?.message || data?.error || "Registration failed. Please check your details.";
+                        : data?.message ||
+                          data?.error ||
+                          "Registration failed. Please check your details.";
+
                 setError(message);
                 return;
             }

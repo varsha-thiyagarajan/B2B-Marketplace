@@ -1,7 +1,11 @@
+
 "use client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+
+const API_BASE_URL =
+    process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
 
 export default function LoginPage() {
     const router = useRouter();
@@ -17,11 +21,14 @@ export default function LoginPage() {
         setLoading(true);
 
         try {
-            const response = await fetch("http://localhost:8080/api/v1/users/login", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email, password }),
-            });
+            const response = await fetch(
+                `${API_BASE_URL}/api/v1/users/login`,
+                {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email, password }),
+                }
+            );
 
             const data = await response.json().catch(() => null);
 
@@ -93,16 +100,15 @@ export default function LoginPage() {
                                 <h2 className="text-5xl font-bold leading-tight mt-5">
                                     Buy and Sell Products
                                     <br />
-                                     with Ease
+                                    with Ease
                                 </h2>
                                 <p className="mt-7 text-lg text-blue-50 leading-relaxed max-w-md">
-                                   Discover products, explore different categories, and connect with sellers. Find what you need and sell your products easily through one simple online marketplace.
+                                    Discover products, explore different categories, and connect with sellers. Find what you need and sell your products easily through one simple online marketplace.
                                 </p>
                             </div>
                         </div>
 
                         <div className="grid grid-cols-2 gap-5">
-                            
                             <div className="bg-white/10 backdrop-blur rounded-xl p-5 border border-white/20">
                                 <p className="text-3xl font-bold">B2B</p>
                                 <p className="text-base text-blue-100 mt-2">Global marketplace</p>
@@ -117,7 +123,7 @@ export default function LoginPage() {
                                 <span className="text-white text-2xl font-bold">B</span>
                             </div>
                             <div>
-                                <h1 className="font-bold text-2xl text-slate-900"> B2B</h1>
+                                <h1 className="font-bold text-2xl text-slate-900">B2B</h1>
                                 <p className="text-sm text-slate-600 mt-1">Marketplace</p>
                             </div>
                         </div>
@@ -126,7 +132,9 @@ export default function LoginPage() {
                             <p className="text-blue-600 text-base font-bold uppercase tracking-widest">
                                 Account Login
                             </p>
-                            <h2 className="text-5xl font-bold text-slate-950 mt-5">Welcome back</h2>
+                            <h2 className="text-5xl font-bold text-slate-950 mt-5">
+                                Welcome back
+                            </h2>
                             <p className="text-lg text-slate-600 mt-5 leading-relaxed">
                                 Sign in to continue to your marketplace.
                             </p>
@@ -173,7 +181,9 @@ export default function LoginPage() {
 
                             {error && (
                                 <div className="rounded-xl bg-red-50 border border-red-200 px-5 py-4">
-                                    <p className="text-base text-red-600 font-medium">{error}</p>
+                                    <p className="text-base text-red-600 font-medium">
+                                        {error}
+                                    </p>
                                 </div>
                             )}
 

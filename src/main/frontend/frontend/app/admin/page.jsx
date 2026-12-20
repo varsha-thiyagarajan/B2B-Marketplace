@@ -1,9 +1,12 @@
+
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
-const API_BASE = "http://localhost:8080/api/v1";
+const API_BASE = `${
+    process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080"
+}/api/v1`;
 
 export default function AdminPage() {
     const router = useRouter();
@@ -27,6 +30,7 @@ export default function AdminPage() {
         }
 
         let user;
+
         try {
             user = JSON.parse(storedUser);
         } catch {
@@ -42,19 +46,24 @@ export default function AdminPage() {
         }
 
         try {
-            const response = await fetch(`${API_BASE}/admin/sellers/pending`, {
-                method: "GET",
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                    "Content-Type": "application/json",
-                },
-                cache: "no-store",
-            });
+            const response = await fetch(
+                `${API_BASE}/admin/sellers/pending`,
+                {
+                    method: "GET",
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                        "Content-Type": "application/json",
+                    },
+                    cache: "no-store",
+                }
+            );
 
             const data = await response.json().catch(() => null);
 
             if (response.status === 401 || response.status === 403) {
-                setError("Your admin session is invalid or does not have permission.");
+                setError(
+                    "Your admin session is invalid or does not have permission."
+                );
                 return;
             }
 
@@ -62,7 +71,9 @@ export default function AdminPage() {
                 setError(
                     typeof data === "string"
                         ? data
-                        : data?.message || data?.error || "Could not load pending seller applications."
+                        : data?.message ||
+                          data?.error ||
+                          "Could not load pending seller applications."
                 );
                 return;
             }
@@ -82,6 +93,7 @@ export default function AdminPage() {
 
     const handleSellerDecision = async (sellerId, decision) => {
         const action = decision === "approve" ? "approve" : "reject";
+
         const confirmed = window.confirm(
             `Are you sure you want to ${action} this seller application?`
         );
@@ -94,6 +106,7 @@ export default function AdminPage() {
 
         try {
             const token = localStorage.getItem("token");
+
             const response = await fetch(
                 `${API_BASE}/admin/sellers/${sellerId}/${action}`,
                 {
@@ -111,14 +124,21 @@ export default function AdminPage() {
                 setError(
                     typeof data === "string"
                         ? data
-                        : data?.message || data?.error || `Unable to ${action} seller.`
+                        : data?.message ||
+                          data?.error ||
+                          `Unable to ${action} seller.`
                 );
                 return;
             }
 
-            setSellers((current) => current.filter((seller) => seller.id !== sellerId));
+            setSellers((current) =>
+                current.filter((seller) => seller.id !== sellerId)
+            );
+
             setNotice(
-                `Seller application ${decision === "approve" ? "approved" : "rejected"} successfully.`
+                `Seller application ${
+                    decision === "approve" ? "approved" : "rejected"
+                } successfully.`
             );
         } catch (err) {
             console.error(err);
@@ -148,10 +168,12 @@ export default function AdminPage() {
                             Admin Dashboard
                         </h1>
                     </div>
+
                     <div className="flex items-center gap-3">
                         <span className="hidden sm:inline-flex rounded-full bg-blue-50 text-blue-700 px-4 py-2 text-sm font-semibold">
                             Administrator
                         </span>
+
                         <button
                             onClick={handleLogout}
                             className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100"
@@ -172,6 +194,7 @@ export default function AdminPage() {
                             Review company applications and approve or reject seller access.
                         </p>
                     </div>
+
                     <button
                         onClick={loadPendingSellers}
                         disabled={loading}
@@ -183,19 +206,29 @@ export default function AdminPage() {
 
                 <section className="grid sm:grid-cols-2 xl:grid-cols-3 gap-5 mb-8">
                     <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-                        <p className="text-sm font-medium text-slate-500">Pending applications</p>
+                        <p className="text-sm font-medium text-slate-500">
+                            Pending applications
+                        </p>
                         <p className="text-4xl font-bold text-slate-950 mt-3">
                             {loading ? "—" : pendingCount}
                         </p>
                     </div>
+
                     <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-                        <p className="text-sm font-medium text-slate-500">Review queue</p>
+                        <p className="text-sm font-medium text-slate-500">
+                            Review queue
+                        </p>
                         <p className="text-lg font-bold text-amber-700 mt-4">
-                            {pendingCount > 0 ? "Action required" : "All caught up"}
+                            {pendingCount > 0
+                                ? "Action required"
+                                : "All caught up"}
                         </p>
                     </div>
+
                     <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-                        <p className="text-sm font-medium text-slate-500">Access policy</p>
+                        <p className="text-sm font-medium text-slate-500">
+                            Access policy
+                        </p>
                         <p className="text-lg font-bold text-slate-900 mt-4">
                             Admin approval required
                         </p>
@@ -224,6 +257,7 @@ export default function AdminPage() {
                                 Check the submitted business information before making a decision.
                             </p>
                         </div>
+
                         <span className="rounded-full bg-amber-50 text-amber-800 px-3 py-1 text-xs font-bold">
                             {pendingCount} PENDING
                         </span>
@@ -255,6 +289,7 @@ export default function AdminPage() {
                                                 <h4 className="text-xl font-bold text-slate-950">
                                                     {seller.companyName || "Company name not provided"}
                                                 </h4>
+
                                                 <span className="rounded-full bg-amber-50 text-amber-800 px-3 py-1 text-xs font-bold">
                                                     {seller.verificationStatus || "PENDING"}
                                                 </span>
@@ -273,6 +308,7 @@ export default function AdminPage() {
                                                         {seller.name || "Not provided"}
                                                     </p>
                                                 </div>
+
                                                 <div>
                                                     <p className="text-xs uppercase tracking-wide font-bold text-slate-400">
                                                         Business email
@@ -281,6 +317,7 @@ export default function AdminPage() {
                                                         {seller.email || "Not provided"}
                                                     </p>
                                                 </div>
+
                                                 <div>
                                                     <p className="text-xs uppercase tracking-wide font-bold text-slate-400">
                                                         Phone
@@ -289,6 +326,7 @@ export default function AdminPage() {
                                                         {seller.phone || "Not provided"}
                                                     </p>
                                                 </div>
+
                                                 <div>
                                                     <p className="text-xs uppercase tracking-wide font-bold text-slate-400">
                                                         Business category
@@ -297,6 +335,7 @@ export default function AdminPage() {
                                                         {seller.businessCategory || "Not provided"}
                                                     </p>
                                                 </div>
+
                                                 <div>
                                                     <p className="text-xs uppercase tracking-wide font-bold text-slate-400">
                                                         Company address
@@ -305,6 +344,7 @@ export default function AdminPage() {
                                                         {seller.companyAddress || "Not provided"}
                                                     </p>
                                                 </div>
+
                                                 <div className="sm:col-span-2 xl:col-span-3">
                                                     <p className="text-xs uppercase tracking-wide font-bold text-slate-400">
                                                         Company description
@@ -318,14 +358,21 @@ export default function AdminPage() {
 
                                         <div className="flex lg:flex-col gap-3 lg:w-36 shrink-0">
                                             <button
-                                                onClick={() => handleSellerDecision(seller.id, "approve")}
+                                                onClick={() =>
+                                                    handleSellerDecision(seller.id, "approve")
+                                                }
                                                 disabled={actionId === seller.id}
                                                 className="flex-1 rounded-lg bg-green-600 hover:bg-green-700 disabled:bg-green-300 px-4 py-3 text-sm font-bold text-white transition"
                                             >
-                                                {actionId === seller.id ? "Please wait..." : "Approve"}
+                                                {actionId === seller.id
+                                                    ? "Please wait..."
+                                                    : "Approve"}
                                             </button>
+
                                             <button
-                                                onClick={() => handleSellerDecision(seller.id, "reject")}
+                                                onClick={() =>
+                                                    handleSellerDecision(seller.id, "reject")
+                                                }
                                                 disabled={actionId === seller.id}
                                                 className="flex-1 rounded-lg bg-white border border-red-300 hover:bg-red-50 disabled:opacity-50 px-4 py-3 text-sm font-bold text-red-700 transition"
                                             >

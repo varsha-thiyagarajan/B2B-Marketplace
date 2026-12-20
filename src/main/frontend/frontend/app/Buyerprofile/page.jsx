@@ -1,5 +1,6 @@
 
 "use client";
+
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Poppins } from "next/font/google";
@@ -9,7 +10,10 @@ const poppins = Poppins({
   weight: ["400", "500", "600", "700"],
 });
 
-const API_URL = "http://localhost:8080/api/v1/buyer-profile";
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+
+const API_URL = `${API_BASE_URL}/api/v1/buyer-profile`;
 
 const emptyProfile = {
   recipientName: "",
@@ -51,7 +55,8 @@ const parseResponse = async (response) => {
 };
 
 export default function BuyerProfile() {
-    const router = useRouter();
+  const router = useRouter();
+
   const [profile, setProfile] = useState({ ...emptyProfile });
   const [savedProfile, setSavedProfile] = useState({ ...emptyProfile });
 
@@ -88,7 +93,6 @@ export default function BuyerProfile() {
           },
         });
 
-        // No profile exists
         if (response.status === 404) {
           setIsNewProfile(true);
           setIsEditing(true);
@@ -120,7 +124,9 @@ export default function BuyerProfile() {
         setSavedProfile(filledProfile);
       } catch (error) {
         setMessage({
-          text: error.message,
+          text: error instanceof Error
+            ? error.message
+            : "Something went wrong.",
           type: "error",
         });
       } finally {
@@ -195,20 +201,24 @@ export default function BuyerProfile() {
       });
     } catch (error) {
       setMessage({
-        text: error.message,
+        text: error instanceof Error
+          ? error.message
+          : "Something went wrong.",
         type: "error",
       });
     } finally {
       setSaving(false);
     }
   };
-const handleBack = () => {
+
+  const handleBack = () => {
     if (window.history.length > 1) {
       router.back();
     } else {
       router.push("/");
     }
   };
+
   // Cancel editing and restore saved details
   const handleCancel = () => {
     setProfile({ ...savedProfile });
@@ -237,11 +247,14 @@ const handleBack = () => {
     <div
       className={`${poppins.className} min-h-screen bg-gray-50 py-10 px-4`}
     >
-        <button
-              onClick={handleBack}
-              aria-label="Go back"
-              className="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-3 text-sm font-bold text-gray-800 hover:bg-gray-50"
-            >GO BACK</button>
+      <button
+        onClick={handleBack}
+        aria-label="Go back"
+        className="flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-3 text-sm font-bold text-gray-800 hover:bg-gray-50"
+      >
+        GO BACK
+      </button>
+
       <div className="max-w-2xl mx-auto bg-white rounded-2xl shadow-lg p-6 md:p-10">
 
         {/* Header */}
@@ -309,8 +322,8 @@ const handleBack = () => {
                     field.name === "mobileNumber"
                       ? 15
                       : field.name === "pinCode"
-                      ? 6
-                      : undefined
+                        ? 6
+                        : undefined
                   }
                   placeholder={isEditing ? field.label : ""}
                   className="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-gray-900 text-[15px] placeholder:text-gray-400 outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition disabled:bg-gray-100 disabled:text-gray-600 disabled:cursor-not-allowed"
@@ -330,8 +343,8 @@ const handleBack = () => {
                 {saving
                   ? "Saving..."
                   : isNewProfile
-                  ? "Save Profile"
-                  : "Update Changes"}
+                    ? "Save Profile"
+                    : "Update Changes"}
               </button>
 
               {!isNewProfile && (

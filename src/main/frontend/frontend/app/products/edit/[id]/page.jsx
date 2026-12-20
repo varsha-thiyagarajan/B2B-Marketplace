@@ -1,7 +1,13 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+
+const PRODUCTS_API = `${API_BASE_URL}/api/v1/products`;
 
 export default function EditProductPage() {
   const { id } = useParams();
@@ -21,10 +27,7 @@ export default function EditProductPage() {
   const [updating, setUpdating] = useState(false);
   const [error, setError] = useState("");
 
-  // ==========================================
   // LOAD PRODUCT
-  // ==========================================
-
   useEffect(() => {
     const fetchProduct = async () => {
       try {
@@ -38,24 +41,20 @@ export default function EditProductPage() {
 
         const user = JSON.parse(storedUser);
 
-        // Only SELLER can access edit page
         if (user.role !== "SELLER") {
           router.push("/products");
           return;
         }
 
-        const response = await fetch(
-          `http://localhost:8080/api/v1/products/${id}`,
-          {
-            method: "GET",
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
+        const response = await fetch(`${PRODUCTS_API}/${id}`, {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
 
         if (!response.ok) {
-          throw new Error("Failed to load product");
+          throw new Error("Failed to load product.");
         }
 
         const data = await response.json();
@@ -63,10 +62,10 @@ export default function EditProductPage() {
         setProduct({
           name: data.name || "",
           description: data.description || "",
-          price: data.price || "",
-          quantity: data.quantity || "",
+          price: data.price ?? "",
+          quantity: data.quantity ?? "",
           minimumOrderQuantity:
-            data.minimumOrderQuantity || "",
+            data.minimumOrderQuantity ?? "",
           category: data.category || "",
           imageUrl: data.imageUrl || "",
         });
@@ -83,10 +82,7 @@ export default function EditProductPage() {
     }
   }, [id, router]);
 
-  // ==========================================
   // UPDATE PRODUCT
-  // ==========================================
-
   const handleUpdate = async (e) => {
     e.preventDefault();
 
@@ -96,17 +92,14 @@ export default function EditProductPage() {
 
       const token = localStorage.getItem("token");
 
-      const response = await fetch(
-        `http://localhost:8080/api/v1/products/${id}`,
-        {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify(product),
-        }
-      );
+      const response = await fetch(`${PRODUCTS_API}/${id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(product),
+      });
 
       if (!response.ok) {
         if (response.status === 403) {
@@ -123,16 +116,18 @@ export default function EditProductPage() {
       router.push("/products");
     } catch (error) {
       console.error(error);
-      setError(error.message);
+
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Failed to update product."
+      );
     } finally {
       setUpdating(false);
     }
   };
 
-  // ==========================================
   // LOADING
-  // ==========================================
-
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
@@ -141,19 +136,11 @@ export default function EditProductPage() {
     );
   }
 
-  // ==========================================
   // FORM
-  // ==========================================
-
   return (
     <main className="min-h-screen bg-slate-50 py-10">
-
       <div className="max-w-3xl mx-auto px-6">
-
         <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
-
-          {/* TITLE */}
-
           <h1 className="text-2xl font-bold text-slate-900">
             Edit Product
           </h1>
@@ -161,8 +148,6 @@ export default function EditProductPage() {
           <p className="text-slate-600 mt-1">
             Update your product information
           </p>
-
-          {/* ERROR */}
 
           {error && (
             <div className="mt-5 p-4 rounded-lg bg-red-50 text-red-600">
@@ -174,9 +159,7 @@ export default function EditProductPage() {
             onSubmit={handleUpdate}
             className="mt-8 space-y-5"
           >
-
             {/* NAME */}
-
             <div>
               <label className="block text-sm font-semibold text-black mb-2">
                 Product Name
@@ -197,7 +180,6 @@ export default function EditProductPage() {
             </div>
 
             {/* DESCRIPTION */}
-
             <div>
               <label className="block text-sm font-semibold text-black mb-2">
                 Description
@@ -211,14 +193,13 @@ export default function EditProductPage() {
                     description: e.target.value,
                   })
                 }
-                rows="4"
+                rows={4}
                 className="w-full border border-slate-300 rounded-lg px-4 py-3 bg-white text-black focus:outline-none focus:ring-2 focus:ring-blue-500"
                 required
               />
             </div>
 
             {/* PRICE */}
-
             <div>
               <label className="block text-sm font-semibold text-black mb-2">
                 Price
@@ -239,7 +220,6 @@ export default function EditProductPage() {
             </div>
 
             {/* QUANTITY */}
-
             <div>
               <label className="block text-sm font-semibold text-black mb-2">
                 Quantity
@@ -260,7 +240,6 @@ export default function EditProductPage() {
             </div>
 
             {/* MINIMUM ORDER QUANTITY */}
-
             <div>
               <label className="block text-sm font-semibold text-black mb-2">
                 Minimum Order Quantity
@@ -281,7 +260,6 @@ export default function EditProductPage() {
             </div>
 
             {/* CATEGORY */}
-
             <div>
               <label className="block text-sm font-semibold text-black mb-2">
                 Category
@@ -302,9 +280,7 @@ export default function EditProductPage() {
             </div>
 
             {/* BUTTONS */}
-
             <div className="flex gap-4 pt-4">
-
               <button
                 type="button"
                 onClick={() => router.push("/products")}
@@ -318,19 +294,12 @@ export default function EditProductPage() {
                 disabled={updating}
                 className="flex-1 px-5 py-3 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700 disabled:opacity-50 transition"
               >
-                {updating
-                  ? "Updating..."
-                  : "Update Product"}
+                {updating ? "Updating..." : "Update Product"}
               </button>
-
             </div>
-
           </form>
-
         </div>
-
       </div>
-
     </main>
   );
 }

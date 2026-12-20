@@ -4,8 +4,12 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
-const CART_API = "http://localhost:8080/api/v1/cart";
-const PROFILE_API = "http://localhost:8080/api/v1/buyer-profile";
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+
+const CART_API = `${API_BASE_URL}/api/v1/cart`;
+const PROFILE_API = `${API_BASE_URL}/api/v1/buyer-profile`;
+const ORDERS_API = `${API_BASE_URL}/api/v1/orders`;
 
 const emptyProfile = {
   recipientName: "",
@@ -69,7 +73,6 @@ export default function CheckoutPage() {
 
         setEmail(user.email || "");
 
-        // Fetch cart
         const cartResponse = await fetch(CART_API, {
           method: "GET",
           headers: {
@@ -91,7 +94,6 @@ export default function CheckoutPage() {
 
         setCart(cartData);
 
-        // Fetch buyer profile
         const profileResponse = await fetch(PROFILE_API, {
           method: "GET",
           headers: {
@@ -100,16 +102,16 @@ export default function CheckoutPage() {
           cache: "no-store",
         });
 
-        if (profileResponse.status === 401 ||
-            profileResponse.status === 403) {
+        if (
+          profileResponse.status === 401 ||
+          profileResponse.status === 403
+        ) {
           throw new Error("Your session has expired. Please log in again.");
         }
 
         if (!profileResponse.ok) {
           const responseText = await profileResponse.text();
 
-          // A missing profile may be returned as 404 or as a
-          // server error containing "Buyer profile not found".
           if (
             profileResponse.status === 404 ||
             responseText.toLowerCase().includes("buyer profile not found")
@@ -128,7 +130,6 @@ export default function CheckoutPage() {
           ...profileData,
         };
 
-        // Check whether all required profile fields are completed
         const requiredFields = [
           "recipientName",
           "mobileNumber",
@@ -151,7 +152,11 @@ export default function CheckoutPage() {
         setProfile(filledProfile);
       } catch (err) {
         console.error("Checkout error:", err);
-        setError(err.message);
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Unable to load checkout details."
+        );
       } finally {
         setLoading(false);
       }
@@ -194,11 +199,9 @@ export default function CheckoutPage() {
     setSubmitting(true);
 
     try {
-    const token = localStorage.getItem("token");
+      const token = localStorage.getItem("token");
 
-    const response = await fetch(
-      "http://localhost:8080/api/v1/orders",
-      {
+      const response = await fetch(ORDERS_API, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -207,30 +210,28 @@ export default function CheckoutPage() {
         body: JSON.stringify({
           paymentMethod: "COD",
         }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || data.error || "Failed to place order"
+        );
       }
-    );
 
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(
-        data.message || data.error || "Failed to place order"
+      alert(`Order placed successfully! Order ID: ${data.orderNumber}`);
+      router.push("/Orders");
+    } catch (err) {
+      console.error("Order placement error:", err);
+      alert(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong while placing your order."
       );
+    } finally {
+      setSubmitting(false);
     }
-
-    alert(`Order placed successfully! Order ID: ${data.orderNumber}`);
-
-    // Redirect to order confirmation or order history
-    // Example:
-    // router.push("/buyer/orders");
-    router.push("/Orders");
-
-  } catch (error) {
-    console.error("Order placement error:", error);
-    alert(error.message || "Something went wrong while placing your order.");
-  } finally {
-    setSubmitting(false);
-  }
   };
 
   // LOADING
@@ -300,8 +301,6 @@ export default function CheckoutPage() {
   return (
     <main className="min-h-screen bg-[#eaf5fa] py-8 px-4">
       <div className="max-w-6xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden">
-
-        {/* HEADER */}
         <header className="px-6 md:px-10 py-6 border-b flex flex-col md:flex-row justify-between items-center gap-5">
           <div className="flex items-center gap-4">
             <button
@@ -329,8 +328,6 @@ export default function CheckoutPage() {
 
         <form onSubmit={handlePlaceOrder}>
           <div className="grid grid-cols-1 lg:grid-cols-2">
-
-            {/* LEFT: SHIPPING DETAILS */}
             <section className="p-6 md:p-10">
               <div className="flex justify-between items-center mb-6 gap-3">
                 <h2 className="text-xl font-bold text-slate-900">
@@ -351,7 +348,6 @@ export default function CheckoutPage() {
               </p>
 
               <div className="space-y-5">
-
                 <div>
                   <label className="block text-sm font-semibold mb-2">
                     Recipient Name
@@ -457,7 +453,6 @@ export default function CheckoutPage() {
                 )}
               </div>
 
-              {/* SHIPPING METHOD */}
               <div className="mt-8">
                 <h2 className="text-xl font-bold mb-4">
                   Shipping Method
@@ -491,7 +486,6 @@ export default function CheckoutPage() {
                 </label>
               </div>
 
-              {/* PAYMENT METHOD */}
               <div className="mt-8">
                 <h2 className="text-xl font-bold mb-4">
                   Payment Option
@@ -525,7 +519,6 @@ export default function CheckoutPage() {
               </div>
             </section>
 
-            {/* RIGHT: ORDER SUMMARY */}
             <aside className="bg-slate-50 p-6 md:p-10 border-l border-slate-200">
               <h2 className="text-xl font-bold text-slate-900 mb-6">
                 Order Summary
@@ -540,12 +533,17 @@ export default function CheckoutPage() {
                     <div className="w-16 h-16 rounded-lg bg-slate-100 flex items-center justify-center overflow-hidden flex-shrink-0">
                       {item.imageUrl ? (
                         <img
-                          src={item.imageUrl}
+                          src={
+                            item.imageUrl.startsWith("http")
+                              ? item.imageUrl
+                              : `${API_BASE_URL}/${item.imageUrl.replace(/^\/+/, "")}`
+                          }
                           alt={item.productName}
                           className="w-full h-full object-contain"
                           onError={(e) => {
                             e.currentTarget.style.display = "none";
-                            e.currentTarget.nextElementSibling.style.display = "flex";
+                            e.currentTarget.nextElementSibling.style.display =
+                              "flex";
                           }}
                         />
                       ) : null}
@@ -581,7 +579,6 @@ export default function CheckoutPage() {
                 ))}
               </div>
 
-              {/* PRICE DETAILS */}
               <div className="mt-8 space-y-4 border-t border-slate-200 pt-6">
                 <div className="flex justify-between text-slate-600">
                   <span>Different products</span>
@@ -619,7 +616,6 @@ export default function CheckoutPage() {
                 </p>
               </div>
 
-              {/* PLACE ORDER */}
               <button
                 type="submit"
                 disabled={submitting || cart.items.length === 0}
