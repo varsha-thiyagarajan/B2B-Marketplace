@@ -3,32 +3,33 @@ package com.example.demo.entity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+
 import lombok.*;
 
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name="Users")
+@Table(name = "users")
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
 public class User {
 
     @Id
-    @GeneratedValue(strategy= GenerationType.IDENTITY)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotBlank(message="Name is required")
-    @Column(nullable=false)
+    @NotBlank(message = "Name is required")
+    @Column(nullable = false)
     private String name;
 
-    @NotBlank(message="Email cannot be empty")
+    @NotBlank(message = "Email cannot be empty")
     @Email(message = "Invalid email format")
-    @Column(nullable=false,unique=true)
+    @Column(nullable = false, unique = true)
     private String email;
 
     @NotBlank(message = "Password is required")
-    @Column(nullable = false)
+    @Column(nullable = false, length = 255)
     private String password;
 
     @Enumerated(EnumType.STRING)
@@ -38,19 +39,15 @@ public class User {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     @Builder.Default
-    private VerificationStatus verificationStatus = VerificationStatus.NOT_REQUIRED;
+    private VerificationStatus verificationStatus =
+            VerificationStatus.NOT_REQUIRED;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
     @Column(nullable = false)
     private LocalDateTime updatedAt;
 
-    @PrePersist
-    protected void onCreate() {
-        LocalDateTime now = LocalDateTime.now();
-        createdAt = now;
-        updatedAt = now;
-    }
     @Column
     private String phone;
 
@@ -66,15 +63,25 @@ public class User {
     @Column
     private String companyDescription;
 
+    @PrePersist
+    protected void onCreate() {
+        LocalDateTime now = LocalDateTime.now();
+        createdAt = now;
+        updatedAt = now;
+    }
+
     @PreUpdate
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();
     }
+
     public VerificationStatus getVerificationStatus() {
         return verificationStatus;
     }
 
-    public void setVerificationStatus(VerificationStatus verificationStatus) {
+    public void setVerificationStatus(
+            VerificationStatus verificationStatus
+    ) {
         this.verificationStatus = verificationStatus;
     }
 
@@ -133,6 +140,7 @@ public class User {
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
     }
+
     public String getPhone() {
         return phone;
     }
@@ -152,6 +160,7 @@ public class User {
     public String getCompanyDescription() {
         return companyDescription;
     }
+
     public void setPhone(String phone) {
         this.phone = phone;
     }
